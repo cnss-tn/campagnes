@@ -64,15 +64,12 @@ function setStatVal(id, v) {
         return Number.isFinite(n) ? n : null;
     }
 
-    // Reference format (same as interface4 table): 1.250.500,000
+    // Reference format: 1.250.500 (no trailing decimals added)
     function formatMontant(v) {
         const n = parseMaybeAmount(v);
         if (n === null) return '';
-        const parts = n.toFixed(3).split('.');
-        const intPart = parts[0];
-        const decPart = parts[1];
-        const sep = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-        return sep + ',' + decPart;
+        const intPart = String(Math.trunc(n));
+        return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     }
 
 function initAmountInputs() {

@@ -37,11 +37,8 @@ function parseMaybeAmount(v) {
 function formatMontant(v) {
     const n = parseMaybeAmount(v);
     if (n === null) return '';
-    const parts = n.toFixed(3).split('.');
-    const intPart = parts[0];
-    const decPart = parts[1];
-    const sep = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return sep + ',' + decPart;
+    const intPart = String(Math.trunc(n));
+    return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
 function sanitizeAmountText(v) {

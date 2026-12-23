@@ -37,19 +37,16 @@ function parseMaybeAmount(v) {
     return Number.isFinite(n) ? n : null;
 }
 
-// Reference format (same as interface4 table): 1.250.500,000
+// Reference format: 1.250.500 (no trailing decimals added)
 function formatMontant(v) {
     const n = parseMaybeAmount(v);
     if (n === null) return '';
-    const parts = n.toFixed(3).split('.');
-    const intPart = parts[0];
-    const decPart = parts[1];
-    const sep = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return sep + ',' + decPart;
+    const intPart = String(Math.trunc(n));
+    return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
-// Inverse of formatMontant for saving: "1.250.500,000" -> "1250500".
-// Old plain style without dots ("1,500,000") keeps legacy behavior (commas stripped).
+// Inverse of formatMontant for saving: "1.250.500" -> "1250500".
+// Also handles legacy "1.250.500,000" and plain "1,500,000".
 function unformatMontant(v) {
     let s = String(v ?? '').trim();
     if (!s) return '';
