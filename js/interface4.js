@@ -34,11 +34,13 @@ function parseMaybeAmount(v) {
     return Number.isFinite(n) ? n : null;
 }
 
+// Separator = espace insécable (U+00A0) : même rendu qu'une espace, mais
+// garde l'ordre des chiffres en contexte RTL (sinon "7 000" s'affiche "000 7").
 function formatMontant(v) {
     const n = parseMaybeAmount(v);
     if (n === null) return '';
     const intPart = String(Math.trunc(n));
-    return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
 }
 
 function sanitizeAmountText(v) {
