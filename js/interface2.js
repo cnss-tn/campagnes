@@ -37,16 +37,16 @@ function parseMaybeAmount(v) {
     return Number.isFinite(n) ? n : null;
 }
 
-// Reference format: 1.250.500 (no trailing decimals added)
+// Reference format: 1 250 500 (no trailing decimals added)
 function formatMontant(v) {
     const n = parseMaybeAmount(v);
     if (n === null) return '';
     const intPart = String(Math.trunc(n));
-    return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
-// Inverse of formatMontant for saving: "1.250.500" -> "1250500".
-// Also handles legacy "1.250.500,000" and plain "1,500,000".
+// Inverse of formatMontant for saving: "1 250 500" -> "1250500".
+// Also handles legacy "1.250.500", "1.250.500,000" and plain "1,500,000".
 function unformatMontant(v) {
     let s = String(v ?? '').trim();
     if (!s) return '';
@@ -54,7 +54,7 @@ function unformatMontant(v) {
         s = s.replace(/\./g, '');
         s = s.replace(/,\d{3}$/, '');
     }
-    return s.replace(/,/g, '');
+    return s.replace(/,/g, '').replace(/\s+/g, '');
 }
 
 function sanitizeAmountText(v) {

@@ -64,12 +64,12 @@ function setStatVal(id, v) {
         return Number.isFinite(n) ? n : null;
     }
 
-    // Reference format: 1.250.500 (no trailing decimals added)
+    // Reference format: 1 250 500 (no trailing decimals added)
     function formatMontant(v) {
         const n = parseMaybeAmount(v);
         if (n === null) return '';
         const intPart = String(Math.trunc(n));
-        return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
     }
 
 function initAmountInputs() {
