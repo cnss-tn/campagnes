@@ -411,11 +411,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     let table = null;
     let tableState = null;
     let rowsAll = [];
-    const RESULTS_PAGE_SIZE = 5;
+    let resultsPageSize = 5;
     let resultsPage = 1;
+    let pageFit = null;
 
     function totalResultsPages(totalRows) {
-        return Math.max(1, Math.ceil((totalRows || 0) / RESULTS_PAGE_SIZE));
+        return Math.max(1, Math.ceil((totalRows || 0) / resultsPageSize));
     }
 
     function renderResultsPage(page) {
@@ -428,7 +429,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function updateResultsPaginationUI(totalRows) {
         const pages = totalResultsPages(totalRows);
-        const show = (totalRows || 0) > RESULTS_PAGE_SIZE;
+        const show = (totalRows || 0) > resultsPageSize;
         if (paginationWrap) paginationWrap.classList.toggle('d-none', !show);
         if (btnPrevPage) btnPrevPage.disabled = resultsPage <= 1;
         if (btnNextPage) btnNextPage.disabled = resultsPage >= pages;
@@ -453,6 +454,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     btnPrevPage?.addEventListener('click', () => renderResultsPage(resultsPage - 1));
     btnNextPage?.addEventListener('click', () => renderResultsPage(resultsPage + 1));
+
+    // Lignes par page adaptées à la hauteur disponible du tableau (viewport)
+    if (typeof window.createTablePageFit === 'function') {
+        pageFit = window.createTablePageFit({
+            wrap: () => resultsTableWrap,
+            getSize: () => resultsPageSize,
+            setSize: (n) => { resultsPageSize = n; },
+            getPage: () => resultsPage,
+            setPage: (p) => { resultsPage = p; },
+            getTotalRows: () => (table ? table.getRowModel().rows.length : 0),
+            isReady: () => rowsAll.length > 0 && !!resultsTableWrap && !resultsTableWrap.classList.contains('is-loading'),
+            render: () => renderTanstackTable(),
+        });
+    }
 
     function updateTotalUI(countAll, countFiltered) {
         if (!resultsTotalEl) return;
@@ -555,6 +570,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (tfootEl) tfootEl.classList.add('d-none');
             updateTotalUI(rowsAll.length, 0);
             updateResultsPaginationUI(0);
+            if (pageFit) pageFit.schedule();
             return;
         }
         updateTotalUI(rowsAll.length, rowModel.rows.length);
@@ -564,8 +580,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (resultsPage > pages) resultsPage = pages;
         updateResultsPaginationUI(totalFiltered);
 
-        const start = (resultsPage - 1) * RESULTS_PAGE_SIZE;
-        const pageRows = rowModel.rows.slice(start, start + RESULTS_PAGE_SIZE);
+        const start = (resultsPage - 1) * resultsPageSize;
+        const pageRows = rowModel.rows.slice(start, start + resultsPageSize);
 
         pageRows.forEach((row) => {
             const tr = document.createElement('tr');
@@ -635,6 +651,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 tfootEl.classList.add('d-none');
             }
         }
+
+        // Hauteur disponible → nombre de lignes par page
+        if (pageFit) pageFit.schedule();
     }
 
     function applyFiltersToState() {

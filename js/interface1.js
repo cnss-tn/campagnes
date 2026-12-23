@@ -74,7 +74,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     let currentResultatId = null;
     const resultatsCache = new Map();
 
-    const PROGRAMMES_PAGE_SIZE = 6;
+    let programmesPageSize = 6;
+    let pageFit = null;
     let programmesAllRows = [];
     let programmesFilteredRows = [];
     let programmeIdsWithResultats = new Set();
@@ -181,7 +182,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function totalProgrammesPages() {
-        return Math.max(1, Math.ceil(programmesFilteredRows.length / PROGRAMMES_PAGE_SIZE));
+        return Math.max(1, Math.ceil(programmesFilteredRows.length / programmesPageSize));
     }
 
     function updatePaginationUI() {
@@ -193,7 +194,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const pages = totalProgrammesPages();
     const totalFiltered = programmesFilteredRows.length;
     const totalAll = programmesAllRows.length;
-    const show = totalFiltered > PROGRAMMES_PAGE_SIZE;
+    const show = totalFiltered > programmesPageSize;
     if (paginationWrap) paginationWrap.classList.toggle('d-none', !show);
     if (pageInfoEl) {
         pageInfoEl.textContent = `Page ${programmesPage} / ${pages} • ${totalFiltered} حملات`;
@@ -220,14 +221,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             ? `${totalAll} ${totalAll > 1 ? 'حملات' : 'حملة'}`
             : `${totalFiltered} / ${totalAll} حملات`;
     }
+    // Hauteur disponible → nombre de lignes par page
+    if (pageFit) pageFit.schedule();
 }
 
     function renderProgrammesPage(page) {
         if (programmesMessage) return;
         const pages = totalProgrammesPages();
         programmesPage = Math.min(Math.max(1, page), pages);
-        const start = (programmesPage - 1) * PROGRAMMES_PAGE_SIZE;
-        const slice = programmesFilteredRows.slice(start, start + PROGRAMMES_PAGE_SIZE);
+        const start = (programmesPage - 1) * programmesPageSize;
+        const slice = programmesFilteredRows.slice(start, start + programmesPageSize);
 
         tableBody.innerHTML = '';
         if (!slice.length) {
@@ -283,6 +286,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         updatePaginationUI();
+    }
+
+    // Lignes par page adaptées à la hauteur disponible du tableau (viewport)
+    if (typeof window.createTablePageFit === 'function') {
+        pageFit = window.createTablePageFit({
+            wrap: () => document.querySelector('.page-programme .composed-table-wrap'),
+            getSize: () => programmesPageSize,
+            setSize: (n) => { programmesPageSize = n; },
+            getPage: () => programmesPage,
+            setPage: (p) => { programmesPage = p; },
+            getTotalRows: () => programmesFilteredRows.length,
+            isReady: () => !programmesMessage
+                && programmesFilteredRows.length > 0
+                && !!programmesLoaderRow
+                && programmesLoaderRow.style.display === 'none',
+            render: () => renderProgrammesPage(programmesPage),
+        });
     }
 
     const choiceSelectOpts = {
@@ -1027,7 +1047,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (goToLastPageOnce && goToNewCampagneId) {
             const idx = programmesFilteredRows.findIndex(r => String(r[0]).trim() === goToNewCampagneId);
             if (idx !== -1) {
-                programmesPage = Math.floor(idx / PROGRAMMES_PAGE_SIZE) + 1;
+                programmesPage = Math.floor(idx / programmesPageSize) + 1;
             } else {
                 programmesPage = totalProgrammesPages();
             }

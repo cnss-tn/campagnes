@@ -1040,3 +1040,61 @@ div.modal.show {
     filter: brightness(1.08);
     transform: translateY(-1px);
 }
+
+/* ------------------------------------------------------------------ */
+/* Table pages: hauteur verrouillée au viewport (lignes adaptatives)    */
+/* ------------------------------------------------------------------ */
+/* Appliqué uniquement aux pages à tableau (classe page-table-fit) :
+   la page ne scrolle pas, la carte remplit l'écran et le conteneur du
+   tableau prend tout l'espace restant. Le JS (table-pagefit.js) calcule
+   alors le nombre de lignes qui tient exactement dans cette hauteur. */
+body.page-table-fit {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+}
+body.page-table-fit main.composed-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 2.6rem !important; /* place réservée au crédit fixé en bas */
+    margin-bottom: 0 !important;
+}
+body.page-table-fit main.composed-main > .row.composed-bento {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+body.page-table-fit main.composed-main > .row.composed-bento > .col-12 {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    margin-top: 0 !important;
+}
+body.page-table-fit main.composed-main > .row.composed-bento > .col-12 > .card {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+body.page-table-fit main.composed-main .card-composed-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex !important;
+    flex-direction: column;
+}
+body.page-table-fit main.composed-main .composed-card-head,
+body.page-table-fit main.composed-main .results-filters,
+body.page-table-fit main.composed-main .programmes-pagination {
+    flex: 0 0 auto;
+}
+body.page-table-fit main.composed-main .composed-table-wrap {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: hidden;
+}

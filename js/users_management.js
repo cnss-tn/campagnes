@@ -59,7 +59,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (typeof window.logoutToLogin === 'function') window.logoutToLogin();
     });
 
-    const USERS_PAGE_SIZE = 4;
+    let usersPageSize = 4;
+    let pageFit = null;
     let usersAllRows = [];
     let usersFilteredRows = [];
     let usersPage = 1;
@@ -199,7 +200,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function totalUsersPages() {
-        return Math.max(1, Math.ceil(usersFilteredRows.length / USERS_PAGE_SIZE));
+        return Math.max(1, Math.ceil(usersFilteredRows.length / usersPageSize));
     }
 
     function updatePaginationUI() {
@@ -211,7 +212,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const pages = totalUsersPages();
         const totalFiltered = usersFilteredRows.length;
         const totalAll = usersAllRows.length;
-        const show = totalFiltered > USERS_PAGE_SIZE;
+        const show = totalFiltered > usersPageSize;
         if (paginationWrap) paginationWrap.classList.toggle('d-none', !show);
         if (btnPrev) btnPrev.disabled = usersPage <= 1;
         if (btnNext) btnNext.disabled = usersPage >= pages;
@@ -235,6 +236,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ? `${totalAll} ${totalAll > 1 ? 'مستخدمين' : 'مستخدم'}`
                 : `${totalFiltered} / ${totalAll} مستخدم`;
         }
+        // Hauteur disponible → nombre de lignes par page
+        if (pageFit) pageFit.schedule();
     }
 
     function bureauLabel(code) {
@@ -249,8 +252,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (usersMessage) return;
         const pages = totalUsersPages();
         usersPage = Math.min(Math.max(1, page), pages);
-        const start = (usersPage - 1) * USERS_PAGE_SIZE;
-        const slice = usersFilteredRows.slice(start, start + USERS_PAGE_SIZE);
+        const start = (usersPage - 1) * usersPageSize;
+        const slice = usersFilteredRows.slice(start, start + usersPageSize);
 
         tableBody.innerHTML = '';
         if (!slice.length) {
@@ -292,6 +295,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         updatePaginationUI();
+    }
+
+    // Lignes par page adaptées à la hauteur disponible du tableau (viewport)
+    if (typeof window.createTablePageFit === 'function') {
+        pageFit = window.createTablePageFit({
+            wrap: () => document.querySelector('.page-users .composed-table-wrap'),
+            getSize: () => usersPageSize,
+            setSize: (n) => { usersPageSize = n; },
+            getPage: () => usersPage,
+            setPage: (p) => { usersPage = p; },
+            getTotalRows: () => usersFilteredRows.length,
+            isReady: () => !usersMessage
+                && usersFilteredRows.length > 0
+                && !tableBody.querySelector('#users-loader-row'),
+            render: () => renderUsersPage(usersPage),
+        });
     }
 
     async function loadBureaux() {
