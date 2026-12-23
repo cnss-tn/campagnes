@@ -217,9 +217,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (btnNext) btnNext.disabled = usersPage >= pages;
         if (usersPages) {
             usersPages.innerHTML = '';
-            // Sliding window: max 5 page numbers, prev/next buttons cover the rest
-            const MAX_BTNS = 5;
-            const start = Math.max(1, Math.min(usersPage - 2, pages - MAX_BTNS + 1));
+            // Sliding window: max 15 page numbers, prev/next buttons cover the rest
+            const MAX_BTNS = 15;
+            const start = Math.max(1, Math.min(usersPage - Math.floor(MAX_BTNS / 2), pages - MAX_BTNS + 1));
             const end = Math.min(pages, start + MAX_BTNS - 1);
             for (let i = start; i <= end; i++) {
                 const btn = document.createElement('button');

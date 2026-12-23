@@ -202,7 +202,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (btnNextPage) btnNextPage.disabled = programmesPage >= pages;
     if (progPages) {
         progPages.innerHTML = '';
-        for (let i = 1; i <= pages; i++) {
+        // Fenêtre glissante : 15 numéros de page maximum autour de la page courante
+        const MAX_PAGE_BTNS = 15;
+        const start = Math.max(1, Math.min(programmesPage - Math.floor(MAX_PAGE_BTNS / 2), pages - MAX_PAGE_BTNS + 1));
+        const end = Math.min(pages, start + MAX_PAGE_BTNS - 1);
+        for (let i = start; i <= end; i++) {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'programmes-page-number' + (i === programmesPage ? ' is-active' : '');
