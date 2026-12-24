@@ -260,6 +260,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </div>
                 </td>
             `;
+            const _tdZone = tr.children[1];
+            if (_tdZone) _tdZone.title = String(row[3] ?? '');
             tr.querySelector('[data-action="view"]')?.addEventListener('click', () => openStatsModal(row));
             const delBtn = tr.querySelector('[data-action="delete"]');
             if (delBtn) {

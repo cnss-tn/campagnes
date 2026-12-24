@@ -755,6 +755,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             row.getVisibleCells().forEach((cell) => {
                 const td = document.createElement('td');
                 td.innerHTML = flexRender(cell.column.columnDef.cell, cell.getContext());
+                if (cell.column.id === 'zone') td.title = String(cell.getValue() ?? '');
                 if (cell.column.id === 'actions') {
                     td.classList.add('action-cell');
                     td.querySelector('[data-action="view"]')?.addEventListener('click', open);

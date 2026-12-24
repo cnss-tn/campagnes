@@ -286,6 +286,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </div>
                 </td>
             `;
+            const _tds = tr.children;
+            if (_tds[1]) _tds[1].title = String(row[2] || '');
+            if (_tds[2]) _tds[2].title = String(row[1] || '');
+            if (_tds[3]) _tds[3].title = String(row[8] || '');
+            if (_tds[5]) _tds[5].title = bLabel;
             tr.querySelector('[data-action="edit"]')?.addEventListener('click', () => openEditUser(row));
             const delBtn = tr.querySelector('[data-action="delete"]');
             if (delBtn && !isSelf) {

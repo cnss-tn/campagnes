@@ -24,6 +24,11 @@
         let raf = 0;
         let ro = null;
         let initialized = false;
+        // Hauteur de ligne stable : mesurée une fois par largeur de tableau, puis
+        // réutilisée pour toutes les pages (sinon la taille de page varie selon
+        // les lignes de la page courante et la pagination saute).
+        let cachedRowH = 0;
+        let cachedWrapW = -1;
 
         function computeCapacity() {
             const wrap = typeof getWrap === 'function' ? getWrap() : getWrap;
@@ -33,18 +38,25 @@
             if (!thead || !tbody) return 0;
 
             const trs = tbody.querySelectorAll('tr');
-            let row = null;
-            for (let i = 0; i < trs.length; i++) {
-                const r = trs[i];
-                if (r.id && /loader/i.test(r.id)) continue;
-                if (trs.length === 1 && r.querySelector('td[colspan]')) continue;
-                row = r;
-                break;
+            const wrapW = wrap.clientWidth;
+            if (!(cachedRowH > 0) || wrapW !== cachedWrapW) {
+                let maxH = 0;
+                let found = false;
+                for (let i = 0; i < trs.length; i++) {
+                    const r = trs[i];
+                    if (r.id && /loader/i.test(r.id)) continue;
+                    if (trs.length === 1 && r.querySelector('td[colspan]')) continue;
+                    const h = r.getBoundingClientRect().height;
+                    if (h > maxH) maxH = h;
+                    found = true;
+                }
+                if (found && maxH > 0) {
+                    cachedRowH = maxH;
+                    cachedWrapW = wrapW;
+                }
             }
-            if (!row) return 0;
-
-            const rowH = row.getBoundingClientRect().height;
-            if (!(rowH > 0)) return 0;
+            if (!(cachedRowH > 0)) return 0;
+            const rowH = cachedRowH;
             const headH = thead.getBoundingClientRect().height;
 
             // Le pied de totaux (tfoot) n'est visible que sur la dernière page :
@@ -105,7 +117,11 @@
             }
             window.addEventListener('resize', schedule);
             if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
-                document.fonts.ready.then(schedule).catch(function () {});
+                document.fonts.ready.then(function () {
+                    cachedRowH = 0;
+                    cachedWrapW = -1;
+                    schedule();
+                }).catch(function () {});
             }
             schedule();
         }

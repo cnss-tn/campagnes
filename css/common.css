@@ -1092,6 +1092,29 @@ body.page-table-fit main.composed-main .results-filters,
 body.page-table-fit main.composed-main .programmes-pagination {
     flex: 0 0 auto;
 }
+/* Lignes de hauteur uniforme (une seule ligne, texte long tronqué avec …) :
+   indispensable pour que le nombre de lignes par page reste stable d'une page
+   à l'autre — sinon la hauteur de ligne change, le calcul viewport change et
+   la pagination saute (ex. clic page 8 → page 7). Même principe que courriers. */
+body.page-table-fit .composed-table-wrap tbody td,
+body.page-table-fit .composed-table-wrap tfoot td {
+    white-space: nowrap !important;
+    text-wrap: nowrap !important;
+    word-break: normal !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+body.page-table-fit .composed-table-wrap tbody td span,
+body.page-table-fit .composed-table-wrap tfoot td span {
+    white-space: nowrap !important;
+    word-break: normal !important;
+}
+body.page-table-fit .composed-table-wrap tbody td span[style*='display:block'],
+body.page-table-fit .composed-table-wrap tbody td span[style*='display: block'] {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 body.page-table-fit main.composed-main .composed-table-wrap {
     flex: 1 1 auto !important;
     min-height: 0 !important;

@@ -618,6 +618,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             row.getVisibleCells().forEach((cell) => {
                 const td = document.createElement('td');
                 td.innerHTML = flexRender(cell.column.columnDef.cell, cell.getContext());
+                if (cell.column.id === 'zone') td.title = String(cell.getValue() ?? '');
                 tr.appendChild(td);
             });
             tbodyEl.appendChild(tr);
