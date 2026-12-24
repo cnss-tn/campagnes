@@ -252,7 +252,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <td><span class="${badgeCls}">${typeV}</span></td>
                 <td>${window.renderZoneActivity(row[3])}</td>
                 <td><small dir="ltr">${row[4]} ⟻ ${row[5]}</small></td>
-                <td class="text-center">${row[6]}</td>
+                <td class="text-center">${stripLeadingZeros(row[6] ?? '')}</td>
                 <td>
                     <div class="programme-row-actions">
                         <button type="button" class="user-action-btn user-action-view" data-action="view">عرض أو تعديل</button>
@@ -609,6 +609,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         return true;
     }
 
+    // Supprime les zéros de tête d'un nombre ("010" -> "10", "03" -> "3", "0100" -> "100")
+    function stripLeadingZeros(v) {
+        if (v === undefined || v === null) return v;
+        return String(v).replace(/^0+(?=\d)/, '');
+    }
+
+    const NUMERIC_STAT_IDS = ['res-w-in', 'res-w-ni', 'res-nw-in', 'res-nw-ni', 'res-emp-dec', 'res-emp-ndec', 'res-participants'];
+
     function statVal(id) {
         const el = document.getElementById(id);
         return el ? el.value.trim() : '';
@@ -616,14 +624,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function setStatVal(id, v) {
         const el = document.getElementById(id);
-        if (el) el.value = v === undefined || v === null ? '' : String(v);
+        if (!el) return;
+        let out = v === undefined || v === null ? '' : String(v);
+        if (NUMERIC_STAT_IDS.indexOf(id) !== -1) out = stripLeadingZeros(out);
+        el.value = out;
     }
 
     function sanitizeAmountText(v) {
         const raw = String(v === undefined || v === null ? '' : v);
         const normalizedSep = raw.replace(/[.;:،؛'"’‘“”]/g, ',');
         const kept = normalizedSep.replace(/[^\d,]/g, '');
-        return kept.replace(/,{2,}/g, ',').replace(/^,/, '');
+        return kept.replace(/,{2,}/g, ',').replace(/^,/, '').replace(/^0+(?=\d)/, '');
     }
 
     function parseMaybeAmount(v) {
@@ -654,7 +665,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             s = s.replace(/\./g, '');
             s = s.replace(/,\d{3}$/, '');
         }
-        return s.replace(/,/g, '').replace(/\s+/g, '');
+        return s.replace(/,/g, '').replace(/\s+/g, '').replace(/^0+(?=\d)/, '');
     }
 
     function initAmountInputs() {
@@ -670,6 +681,22 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const next = sanitizeAmountText(el.value);
                 if (el.value !== next) el.value = next;
             });
+        });
+
+        // Champs numériques (compteurs) : retirent les zéros de tête à la saisie
+        const intIds = NUMERIC_STAT_IDS.concat(['nb_controleurs']);
+        intIds.forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const normalize = () => {
+                const raw = el.value;
+                if (raw && /^0+\d/.test(raw)) {
+                    const next = stripLeadingZeros(raw);
+                    if (el.value !== next) el.value = next;
+                }
+            };
+            el.addEventListener('input', normalize);
+            el.addEventListener('blur', normalize);
         });
     }
 
@@ -739,7 +766,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (elType) elType.textContent = programmeRow[2] ?? '';
         if (elZone) elZone.textContent = programmeRow[3] ?? '';
         if (elPeriod) elPeriod.innerHTML = `<span dir="ltr">${programmeRow[4] ?? ''} ⟻ ${programmeRow[5] ?? ''}</span>`;
-        if (elEff) elEff.textContent = programmeRow[6] != null ? String(programmeRow[6]) : '';
+        if (elEff) elEff.textContent = programmeRow[6] != null ? stripLeadingZeros(programmeRow[6]) : '';
         populateModalFromCache(programmeRow);
         statsModal.show();
     }
@@ -747,21 +774,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     function buildResultatsRow() {
         if (!currentProgrammeRow) return null;
         const nz = (v) => (v === '' || v === undefined ? '0' : v);
+        const countVal = (id) => stripLeadingZeros(statVal(id));
         const amountVal = (id) => unformatMontant(statVal(id));
         const idResultat = currentResultatId && String(currentResultatId).trim() !== '' ? String(currentResultatId).trim() : `R${Date.now()}`;
         return [
             idResultat,
             String(currentProgrammeRow[0]).trim(),
-            nz(statVal('res-w-in')),
-            nz(statVal('res-w-ni')),
-            nz(statVal('res-nw-in')),
-            nz(statVal('res-nw-ni')),
-            nz(statVal('res-emp-dec')),
-            nz(statVal('res-emp-ndec')),
+            nz(countVal('res-w-in')),
+            nz(countVal('res-w-ni')),
+            nz(countVal('res-nw-in')),
+            nz(countVal('res-nw-ni')),
+            nz(countVal('res-emp-dec')),
+            nz(countVal('res-emp-ndec')),
             nz(amountVal('res-manq-tot')),
             nz(amountVal('res-manq-ok')),
             nz(amountVal('res-manq-nok')),
-            nz(statVal('res-participants')),
+            nz(countVal('res-participants')),
             String(user.codeBr).trim(),
         ];
     }
@@ -1086,7 +1114,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             getZoneActiviteValue(),
             inputDateFin.value,
             inputDateDebut.value,
-            document.getElementById('nb_controleurs').value,
+            stripLeadingZeros(document.getElementById('nb_controleurs').value),
         ];
 
         const newId = await saveData('Programmes', newEntry);

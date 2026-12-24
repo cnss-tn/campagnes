@@ -28,6 +28,18 @@ function parseMaybeNumber(v) {
     return Number.isFinite(n) ? n : null;
 }
 
+// Supprime les zéros de tête d'un nombre ("010" -> "10", "03" -> "3", "0100" -> "100")
+function stripLeadingZeros(v) {
+    if (v === undefined || v === null) return v;
+    return String(v).replace(/^0+(?=\d)/, '');
+}
+
+// Affichage d'un compteur : retire les zéros de tête ("010" -> "10"), "—" si vide
+function formatCount(v) {
+    if (v === undefined || v === null || String(v).trim() === '') return '—';
+    return stripLeadingZeros(String(v).trim());
+}
+
 function parseMaybeAmount(v) {
     const s = String(v ?? '').trim();
     if (!s) return null;
@@ -56,14 +68,14 @@ function unformatMontant(v) {
         s = s.replace(/\./g, '');
         s = s.replace(/,\d{3}$/, '');
     }
-    return s.replace(/,/g, '').replace(/\s+/g, '');
+    return s.replace(/,/g, '').replace(/\s+/g, '').replace(/^0+(?=\d)/, '');
 }
 
 function sanitizeAmountText(v) {
     const raw = String(v === undefined || v === null ? '' : v);
     const normalizedSep = raw.replace(/[.;:،؛'"’‘“”]/g, ',');
     const kept = normalizedSep.replace(/[^\d,]/g, '');
-    return kept.replace(/,{2,}/g, ',').replace(/^,/, '');
+    return kept.replace(/,{2,}/g, ',').replace(/^,/, '').replace(/^0+(?=\d)/, '');
 }
 
 function isResultatsHeaderRow(r) {
@@ -187,9 +199,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         return el ? el.value.trim() : '';
     }
 
+    const NUMERIC_STAT_IDS = ['res-w-in', 'res-w-ni', 'res-nw-in', 'res-nw-ni', 'res-emp-dec', 'res-emp-ndec', 'res-participants'];
+
     function setStatVal(id, v) {
         const el = document.getElementById(id);
-        if (el) el.value = v === undefined || v === null ? '' : String(v);
+        if (!el) return;
+        let out = v === undefined || v === null ? '' : String(v);
+        if (NUMERIC_STAT_IDS.indexOf(id) !== -1) out = stripLeadingZeros(out);
+        el.value = out;
     }
 
     function initAmountInputs() {
@@ -205,6 +222,21 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const next = sanitizeAmountText(el.value);
                 if (el.value !== next) el.value = next;
             });
+        });
+
+        // Champs numériques (compteurs) : retirent les zéros de tête à la saisie
+        NUMERIC_STAT_IDS.forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const normalize = () => {
+                const raw = el.value;
+                if (raw && /^0+\d/.test(raw)) {
+                    const next = stripLeadingZeros(raw);
+                    if (el.value !== next) el.value = next;
+                }
+            };
+            el.addEventListener('input', normalize);
+            el.addEventListener('blur', normalize);
         });
     }
     initAmountInputs();
@@ -279,7 +311,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (elType) elType.textContent = programmeRow[2] ?? '';
         if (elZone) elZone.textContent = programmeRow[3] ?? '';
         if (elPeriod) elPeriod.innerHTML = `<span dir="ltr">${programmeRow[4] ?? ''} ⟻ ${programmeRow[5] ?? ''}</span>`;
-        if (elEff) elEff.textContent = programmeRow[6] != null ? String(programmeRow[6]) : '';
+        if (elEff) elEff.textContent = programmeRow[6] != null ? stripLeadingZeros(programmeRow[6]) : '';
         populateModalFromCache(programmeRow);
         statsModal.show();
     }
@@ -287,22 +319,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     function buildResultatsRow() {
         if (!currentProgrammeRow) return null;
         const nz = (v) => (v === '' || v === undefined ? '0' : v);
+        const countVal = (id) => stripLeadingZeros(statVal(id));
         const amountVal = (id) => unformatMontant(statVal(id));
         const idResultat =
             currentResultatId && String(currentResultatId).trim() !== '' ? String(currentResultatId).trim() : `R${Date.now()}`;
         return [
             idResultat,
             String(currentProgrammeRow[0]).trim(),
-            nz(statVal('res-w-in')),
-            nz(statVal('res-w-ni')),
-            nz(statVal('res-nw-in')),
-            nz(statVal('res-nw-ni')),
-            nz(statVal('res-emp-dec')),
-            nz(statVal('res-emp-ndec')),
+            nz(countVal('res-w-in')),
+            nz(countVal('res-w-ni')),
+            nz(countVal('res-nw-in')),
+            nz(countVal('res-nw-ni')),
+            nz(countVal('res-emp-dec')),
+            nz(countVal('res-emp-ndec')),
             nz(amountVal('res-manq-tot')),
             nz(amountVal('res-manq-ok')),
             nz(amountVal('res-manq-nok')),
-            nz(statVal('res-participants')),
+            nz(countVal('res-participants')),
             String(user.codeBr).trim(),
         ];
     }
@@ -440,42 +473,42 @@ document.addEventListener('DOMContentLoaded', async () => {
         columnHelper.accessor('salAff', {
             id: 'salAff',
             header: () => 'عدد المؤجرين المنخرطين',
-            cell: (info) => String(info.getValue() ?? '—'),
+            cell: (info) => formatCount(info.getValue()),
             filterFn: numberMinFilter,
             sortingFn: (a, b) => (parseMaybeNumber(a.getValue('salAff')) ?? 0) - (parseMaybeNumber(b.getValue('salAff')) ?? 0),
         }),
         columnHelper.accessor('salNonAff', {
             id: 'salNonAff',
             header: () => 'عدد المؤجرين غير المنخرطين',
-            cell: (info) => String(info.getValue() ?? '—'),
+            cell: (info) => formatCount(info.getValue()),
             filterFn: numberMinFilter,
             sortingFn: (a, b) => (parseMaybeNumber(a.getValue('salNonAff')) ?? 0) - (parseMaybeNumber(b.getValue('salNonAff')) ?? 0),
         }),
         columnHelper.accessor('nonSalAff', {
             id: 'nonSalAff',
             header: () => 'عدد المنخرطين TNS',
-            cell: (info) => String(info.getValue() ?? '—'),
+            cell: (info) => formatCount(info.getValue()),
             filterFn: numberMinFilter,
             sortingFn: (a, b) => (parseMaybeNumber(a.getValue('nonSalAff')) ?? 0) - (parseMaybeNumber(b.getValue('nonSalAff')) ?? 0),
         }),
         columnHelper.accessor('nonSalNonAff', {
             id: 'nonSalNonAff',
             header: () => 'عدد غير المنخرطين TNS',
-            cell: (info) => String(info.getValue() ?? '—'),
+            cell: (info) => formatCount(info.getValue()),
             filterFn: numberMinFilter,
             sortingFn: (a, b) => (parseMaybeNumber(a.getValue('nonSalNonAff')) ?? 0) - (parseMaybeNumber(b.getValue('nonSalNonAff')) ?? 0),
         }),
         columnHelper.accessor('travDeclares', {
             id: 'travDeclares',
             header: () => 'عدد الأجراء المصرح بهم',
-            cell: (info) => String(info.getValue() ?? '—'),
+            cell: (info) => formatCount(info.getValue()),
             filterFn: numberMinFilter,
             sortingFn: (a, b) => (parseMaybeNumber(a.getValue('travDeclares')) ?? 0) - (parseMaybeNumber(b.getValue('travDeclares')) ?? 0),
         }),
         columnHelper.accessor('travNonDeclares', {
             id: 'travNonDeclares',
             header: () => 'عدد الأجراء غير المصرح بهم',
-            cell: (info) => String(info.getValue() ?? '—'),
+            cell: (info) => formatCount(info.getValue()),
             filterFn: numberMinFilter,
             sortingFn: (a, b) => (parseMaybeNumber(a.getValue('travNonDeclares')) ?? 0) - (parseMaybeNumber(b.getValue('travNonDeclares')) ?? 0),
         }),
@@ -505,7 +538,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         columnHelper.accessor('controleursParticipants', {
             id: 'controleursParticipants',
             header: () => 'عدد المراقبين المشاركين',
-            cell: (info) => String(info.getValue() ?? '—'),
+            cell: (info) => formatCount(info.getValue()),
             filterFn: numberMinFilter,
             sortingFn: (a, b) =>
                 (parseMaybeNumber(a.getValue('controleursParticipants')) ?? 0) -

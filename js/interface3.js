@@ -38,6 +38,20 @@ function isResultatsHeaderRow(r) {
     return c0 === 'ID_Resultat' || c1 === 'ID_Programme';
 }
 
+// Supprime les zéros de tête d'un nombre ("010" -> "10", "03" -> "3", "0100" -> "100")
+function stripLeadingZeros(v) {
+    if (v === undefined || v === null) return v;
+    return String(v).replace(/^0+(?=\d)/, '');
+}
+
+// Affichage d'un compteur : retire les zéros de tête ("010" -> "10"), "—" si vide
+function formatCount(v) {
+    if (v === undefined || v === null || String(v).trim() === '') return '—';
+    return stripLeadingZeros(String(v).trim());
+}
+
+const NUMERIC_STAT_IDS = ['res-w-in', 'res-w-ni', 'res-nw-in', 'res-nw-ni', 'res-emp-dec', 'res-emp-ndec', 'res-participants'];
+
 function statVal(id) {
     const el = document.getElementById(id);
     return el ? el.value.trim() : '';
@@ -45,14 +59,17 @@ function statVal(id) {
 
 function setStatVal(id, v) {
     const el = document.getElementById(id);
-    if (el) el.value = v === undefined || v === null ? '' : String(v);
+    if (!el) return;
+    let out = v === undefined || v === null ? '' : String(v);
+    if (NUMERIC_STAT_IDS.indexOf(id) !== -1) out = stripLeadingZeros(out);
+    el.value = out;
 }
 
     function sanitizeAmountText(v) {
         const raw = String(v === undefined || v === null ? '' : v);
         const normalizedSep = raw.replace(/[.;:،؛'"’‘“”]/g, ',');
         const kept = normalizedSep.replace(/[^\d,]/g, '');
-        return kept.replace(/,{2,}/g, ',').replace(/^,/, '');
+        return kept.replace(/,{2,}/g, ',').replace(/^,/, '').replace(/^0+(?=\d)/, '');
     }
 
     function parseMaybeAmount(v) {
@@ -307,7 +324,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (elType) elType.textContent = programmeRow[2] ?? '';
         if (elZone) elZone.textContent = programmeRow[3] ?? '';
         if (elPeriod) elPeriod.innerHTML = `<span dir="ltr">${programmeRow[4] ?? ''} ⟻ ${programmeRow[5] ?? ''}</span>`;
-        if (elEff) elEff.textContent = programmeRow[6] != null ? String(programmeRow[6]) : '';
+        if (elEff) elEff.textContent = programmeRow[6] != null ? stripLeadingZeros(programmeRow[6]) : '';
         populateModalFromCache(programmeRow);
         statsModal.show();
     }
@@ -348,7 +365,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         columnHelper.accessor('effectif', {
             id: 'effectif',
             header: () => 'عدد المراقبين',
-            cell: (info) => String(info.getValue() ?? '—'),
+            cell: (info) => formatCount(info.getValue()),
             filterFn: (row, columnId, filterValue) => {
                 const min = filterValue === '' || filterValue == null ? null : Number(filterValue);
                 if (min == null || !Number.isFinite(min)) return true;
